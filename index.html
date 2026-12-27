@@ -1,13 +1,339 @@
-Cenário 3D com estrada e terreno.
-Escavadeira amarela.
-Câmera acompanhando a máquina.
-Botões para andar para frente e para trás.
-Controles para virar à esquerda e à direita.
-Visual adaptado para celular.
-fisica da terra em particulas.
-🚜 Escavadeira 3D funcionando.
-🛣️ Estrada e terreno em 3D.
-🎮 Controles de movimento pelo celular.
-↔️ Direção para os lados.
-🪨 Terra que reage à escavadeira.
-📷 Câmera acompanhando a máquina.
+<!DOCTYPE html>
+
+<html lang="pt-BR">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+
+<title>Canteiro Pesado 3D</title>
+
+<style>
+
+*{box-sizing:border-box}
+
+body{margin:0;overflow:hidden;background:#87ceeb;font-family:Arial}
+
+#hud{position:fixed;top:10px;left:10px;color:white;background:#222b;padding:10px;border-radius:10px;z-index:2}
+
+#controls{position:fixed;bottom:18px;left:0;width:100%;display:flex;justify-content:space-around;z-index:3}
+
+.group{display:grid;grid-template-columns:repeat(2,60px);gap:8px}
+
+button{width:60px;height:55px;border:2px solid white;border-radius:12px;background:#242424;color:white;font-size:23px;touch-action:none}
+
+button:active{background:#e6a400}
+
+#help{position:fixed;bottom:145px;left:10px;color:white;background:#222b;padding:7px;border-radius:8px;font-size:12px}
+
+</style>
+
+</head>
+
+<body>
+
+<div id="hud">🚜 CANTEIRO PESADO 3D<br>Velocidade: <span id="speed">0</span></div>
+
+<div id="help">Use os botões para dirigir e movimentar a pá.</div>
+
+<div id="controls">
+
+<div class="group">
+
+<button data-k="left">⬅️</button><button data-k="right">➡️</button>
+
+<button data-k="back">⬇️</button><button data-k="forward">⬆️</button>
+
+</div>
+
+<div class="group">
+
+<button data-k="armup">↗️</button><button data-k="armdown">↙️</button>
+
+<button data-k="bucket">🪣</button><button data-k="reset">↻</button>
+
+</div>
+
+</div>
+
+<script type="module">
+
+import * as THREE from 'https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js';
+
+const scene=new THREE.Scene();
+
+scene.background=new THREE.Color(0x87ceeb);
+
+scene.fog=new THREE.Fog(0x87ceeb,35,110);
+
+const camera=new THREE.PerspectiveCamera(65,innerWidth/innerHeight,.1,200);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+
+renderer.setSize(innerWidth,innerHeight);
+
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+
+renderer.shadowMap.enabled=true;
+
+document.body.appendChild(renderer.domElement);
+
+scene.add(new THREE.HemisphereLight(0xffffff,0x665533,2));
+
+const sun=new THREE.DirectionalLight(0xffffff,2);
+
+sun.position.set(15,25,10);
+
+sun.castShadow=true;
+
+scene.add(sun);
+
+const mat=(color)=>new THREE.MeshStandardMaterial({color,roughness:.85});
+
+const yellow=mat(0xffbd00),dark=mat(0x242424),glass=mat(0x4c9ba9),dirt=mat(0x80512c);
+
+const ground=new THREE.Mesh(new THREE.PlaneGeometry(150,150),mat(0x557a37));
+
+ground.rotation.x=-Math.PI/2;
+
+ground.position.y=-.15;
+
+ground.receiveShadow=true;
+
+scene.add(ground);
+
+// Estrada
+
+const road=new THREE.Mesh(new THREE.PlaneGeometry(13,150),mat(0x77736c));
+
+road.rotation.x=-Math.PI/2;
+
+road.position.y=-.12;
+
+scene.add(road);
+
+// Marcas da estrada
+
+for(let z=-65;z<70;z+=9){
+
+const line=new THREE.Mesh(new THREE.BoxGeometry(.18,.03,4),mat(0xffffff));
+
+line.position.set(0,-.08,z);
+
+scene.add(line);
+
+}
+
+// Montinhos de terra
+
+for(let i=0;i<35;i++){
+
+const mound=new THREE.Mesh(new THREE.DodecahedronGeometry(1+Math.random()*1.4,1),dirt);
+
+mound.position.set((Math.random()-.5)*35,.1,Math.random()*100-50);
+
+mound.scale.y=.45;
+
+mound.castShadow=true;
+
+scene.add(mound);
+
+}
+
+// Escavadeira
+
+const machine=new THREE.Group();
+
+scene.add(machine);
+
+function box(parent,w,h,d,material,x,y,z){
+
+const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+
+m.position.set(x,y,z);
+
+m.castShadow=true;
+
+m.receiveShadow=true;
+
+parent.add(m);
+
+return m;
+
+}
+
+// Esteiras
+
+for(const x of [-1.05,1.05]){
+
+box(machine,.55,.65,3,dark,x,.42,0);
+
+for(let z=-1.1;z<=1.1;z+=.5){
+
+const wheel=new THREE.Mesh(new THREE.CylinderGeometry(.22,.22,.12,16),dark);
+
+wheel.rotation.z=Math.PI/2;
+
+wheel.position.set(x*1.15,.4,z);
+
+machine.add(wheel);
+
+}
+
+}
+
+// Base e cabine
+
+box(machine,2.1,.4,2,yellow,0,.95,0);
+
+const cabin=new THREE.Group();
+
+cabin.position.set(0,1.2,-.25);
+
+machine.add(cabin);
+
+box(cabin,1.45,1.45,1.4,yellow,0,.65,0);
+
+box(cabin,1.48,.85,1.43,glass,0,.95,.02);
+
+box(cabin,1.5,.12,1.5,dark,0,1.42,0);
+
+// Torre giratória
+
+const turret=new THREE.Group();
+
+turret.position.set(0,1.25,.35);
+
+machine.add(turret);
+
+box(turret,1.4,.25,1.5,yellow,0,0,0);
+
+// Braço
+
+const arm=new THREE.Group();
+
+arm.position.set(0,.2,-.65);
+
+turret.add(arm);
+
+const upper=box(arm,.35,2.3,.4,yellow,0,1,-.55);
+
+upper.rotation.x=-.65;
+
+const joint=new THREE.Group();
+
+joint.position.set(0,2,-1.1);
+
+arm.add(joint);
+
+const lower=box(joint,.28,1.9,.32,yellow,0,-.65,-.45);
+
+lower.rotation.x=.5;
+
+const bucketGroup=new THREE.Group();
+
+bucketGroup.position.set(0,-1.5,-1.15);
+
+joint.add(bucketGroup);
+
+box(bucketGroup,.75,.5,.65,dark,0,0,-.15);
+
+box(bucketGroup,.8,.12,.15,yellow,0,-.2,-.4);
+
+let speed=0,turn=0,armMove=0,bucketMove=0;
+
+const keys={};
+
+document.querySelectorAll('button').forEach(btn=>{
+
+const k=btn.dataset.k;
+
+btn.addEventListener('pointerdown',e=>{
+
+e.preventDefault();keys[k]=true;
+
+});
+
+['pointerup','pointerleave','pointercancel'].forEach(ev=>
+
+btn.addEventListener(ev,()=>keys[k]=false));
+
+});
+
+addEventListener('keydown',e=>keys[e.key]=true);
+
+addEventListener('keyup',e=>keys[e.key]=false);
+
+function active(...names){return names.some(n=>keys[n]);}
+
+function animate(){
+
+requestAnimationFrame(animate);
+
+if(active('forward','ArrowUp','w'))speed=Math.min(speed+.003,.12);
+
+else if(active('back','ArrowDown','s'))speed=Math.max(speed-.003,-.07);
+
+else speed*=.96;
+
+if(active('left','ArrowLeft','a'))machine.rotation.y+=.025;
+
+if(active('right','ArrowRight','d'))machine.rotation.y-=.025;
+
+machine.position.x-=Math.sin(machine.rotation.y)*speed;
+
+machine.position.z-=Math.cos(machine.rotation.y)*speed;
+
+if(active('armup'))arm.rotation.x-=.012;
+
+if(active('armdown'))arm.rotation.x+=.012;
+
+if(active('bucket'))bucketGroup.rotation.x-=.025;
+
+arm.rotation.x=THREE.MathUtils.clamp(arm.rotation.x,-1.1,.8);
+
+bucketGroup.rotation.x=THREE.MathUtils.clamp(bucketGroup.rotation.x,-1.2,.8);
+
+if(active('reset')){
+
+machine.position.set(0,0,0);
+
+machine.rotation.set(0,0,0);
+
+speed=0;
+
+}
+
+const target=new THREE.Vector3(machine.position.x,2,machine.position.z);
+
+const offset=new THREE.Vector3(0,7,12).applyAxisAngle(new THREE.Vector3(0,1,0),machine.rotation.y);
+
+camera.position.lerp(target.clone().add(offset),.08);
+
+camera.lookAt(target);
+
+document.getElementById('speed').textContent=Math.round(Math.abs(speed)*300);
+
+renderer.render(scene,camera);
+
+}
+
+animate();
+
+addEventListener('resize',()=>{
+
+camera.aspect=innerWidth/innerHeight;
+
+camera.updateProjectionMatrix();
+
+renderer.setSize(innerWidth,innerHeight);
+
+});
+
+</script>
+
+</body>
+
+</html>
